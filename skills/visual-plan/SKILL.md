@@ -86,10 +86,10 @@ plan with filler and never ship a single-step plan.
    the plan in the sidebar; light/dark toggle top-left. Editing the MDX
    hot-reloads.
 5. **Self-review** high-stakes plans (architecture, backend, data, migration,
-   multi-file) once before final: spawn one skeptical reviewer to find weak,
-   missing, or wrong parts — unanchored steps, an unmade hard-to-reverse
-   decision, a menu where the plan should commit, single-step filler. Apply
-   clear-cut fixes; route genuine judgment calls into the Open Questions form.
+   multi-file) once before final. Look for unanchored steps, an unmade
+   hard-to-reverse decision, a menu where the plan should commit, and
+   single-step filler. Apply clear-cut fixes; route genuine judgment calls into
+   the Open Questions form.
 6. **Iterate** by editing the MDX (hot reload).
 7. **Approval gate.** Ask for sign-off, naming the files/areas the work touches.
    Begin implementation only after approval.

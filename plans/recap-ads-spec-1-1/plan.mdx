@@ -1,0 +1,375 @@
+---
+title: Agent Docs Standard 1.1
+kind: recap
+status: in review
+owner: a-grasso
+summary: 1.0 said where context files live and how they link. 1.1 says what may be in them, and follows that rule into the docs/ taxonomy - which costs two classes and gains one.
+---
+
+ADS 1.0 governed **where** context files live and **how** they link. It said almost nothing
+about **what they contain**, and a structure-only standard produces exactly what you would
+expect: identical section sets on every node, filled with content an agent could have read off
+the tree.
+
+1.1 writes the content half. Then it follows that rule downhill into `docs/`, where it turns
+out to delete two document classes and add one.
+
+`SPEC.md` 375 → 675 lines · 5 commits · 49 files · +1385 / −527 · levels unchanged.
+
+<Callout tone="decision" title="The rule the rest of 1.1 hangs off">
+**Docs describe. Issues track.** A document never states status. An issue never holds the
+durable answer.
+
+The reason is not tidiness, it is **invalidation**. A tracker item is invalidated by work
+happening, and the tracker is the thing that observes work happening. A document has no such
+observer, so a document that states status has no invalidation event its reader can see: it
+rots silently and nothing detects it.
+</Callout>
+
+---
+
+## Where knowledge lives now
+
+<Diagram frame="show" html={`
+<div class="diagram-panel" style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+  <div>
+    <div class="diagram-muted" style="margin-bottom:8px">ADS 1.0 — one substrate</div>
+    <div class="diagram-card">
+      <div class="diagram-node">AGENTS.md<span class="diagram-muted"> · read every task</span></div>
+      <div class="diagram-box" style="margin-top:10px">
+        <div class="diagram-pill">docs/ · durable</div>
+        <div class="diagram-muted" style="margin:6px 0 0">adr/ · decisions/ · guides/ · runbooks/ · references/ · domain/</div>
+      </div>
+      <div class="diagram-box" style="margin-top:10px;opacity:.85">
+        <div class="diagram-pill">docs/ · ephemeral</div>
+        <div class="diagram-muted" style="margin:6px 0 0">plans/ · reviews/ · archive/</div>
+        <div class="diagram-muted" style="margin-top:6px">status: draft|active|done|archived<br/>+ distillation &amp; GC lifecycle<br/>+ staleness clock</div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="diagram-muted" style="margin-bottom:8px">ADS 1.1 — two substrates</div>
+    <div class="diagram-card">
+      <div class="diagram-node">AGENTS.md<span class="diagram-muted"> · A1–A4 admissible only</span></div>
+      <div class="diagram-box" style="margin-top:10px">
+        <div class="diagram-pill">docs/ · immutable + dated</div>
+        <div class="diagram-muted" style="margin:6px 0 0">adr/ · decisions/ · <b>records/</b></div>
+      </div>
+      <div class="diagram-box" style="margin-top:10px">
+        <div class="diagram-pill">docs/ · mutable + time-neutral</div>
+        <div class="diagram-muted" style="margin:6px 0 0"><b>glossary.md</b> · <b>concept/</b> · guides/ · runbooks/ · references/ · domain/</div>
+      </div>
+      <div class="diagram-box" style="margin-top:10px;border-style:dashed">
+        <div class="diagram-pill">the tracker</div>
+        <div class="diagram-muted" style="margin:6px 0 0">status · sequencing · ownership · what is next</div>
+      </div>
+    </div>
+  </div>
+</div>
+`} />
+
+Every class in `docs/` is now durable, and each sits on one side of a single axis: **immutable
+and dated**, or **mutable and time-neutral**. Work in flight is not in `docs/` at all.
+
+---
+
+## What may occupy a context file
+
+A context file is read on every task, so every line is paid for again on every session,
+indefinitely. §4.6 makes that cost explicit with four tests:
+
+| # | Test | Question |
+|---|---|---|
+| A1 | Non-derivable | Could an agent recover this by reading the tree or running the build? |
+| A2 | Load-bearing | Does work actually go wrong without it? |
+| A3 | Frequently relevant | Does it apply to most tasks here, or to a recognisable minority? |
+| A4 | Stable | Will it still be true after the next few changes? |
+
+<Callout tone="info" title="A3 is the only test that shrinks a file">
+A1 and A2 only ever *admit* content. Without A3 nothing ever leaves, because everything true
+and useful stays. A3 licenses **relocation, not deletion**: content that is true but occasional
+moves into `docs/` behind a pointer, so it loads when relevant instead of always.
+</Callout>
+
+Body sections gained requirement levels and three new headings. The `Constraints` change is the
+one with teeth:
+
+<Diff lang="markdown" title="SPEC.md §4.5.2 — every constraint names its enforcer" code={`+4.5.2. **Enforcers.** Each entry under \`## Constraints\` **SHOULD** name the test, lint rule, or
++CI job that enforces it. A constraint with no such mechanism **SHOULD** be marked
++\`(unenforced)\`, so that the difference between an invariant and an aspiration stays visible to
++the reader. Naming the enforcer also makes the constraint checkable: an agent can run it.`} />
+
+In practice that turns a wish into something an agent can execute:
+
+<Columns>
+  <Column label="1.0 — indistinguishable">
+
+```markdown
+## Constraints
+- **Module isolation:** a module MUST NOT import
+  another module's source directly. See ADR-0002.
+```
+
+  </Column>
+  <Column label="1.1 — the mechanism is named">
+
+```markdown
+## Constraints
+- **Module isolation:** a module MUST NOT import
+  another module's source directly. ADR-0002;
+  enforced by the ESLint `no-restricted-imports`
+  rule and the `boundaries` CI job.
+- **Persist before publish:** a reading is stored
+  before its event is published. (unenforced)
+```
+
+  </Column>
+</Columns>
+
+### Time neutrality (§4.7)
+
+A context file describes only the current state. A reader cannot date *"recently migrated to
+X"* — it is indistinguishable from *"migrated three years ago"* and from *"a migration is in
+progress"* — so they must verify it against the tree, which is exactly the cost the context
+file existed to remove.
+
+<Callout tone="note" title="The term list is deliberately incomplete">
+`now`, `since`, `still`, `new`, `old` and `legacy` are **not** in the mechanically-checked
+list, though they violate §4.7 whenever they date a claim. A check that fires on every
+appearance of "now" teaches its readers to dismiss it, and a dismissed check is worse than
+none. Those are review-only; the checker keeps the unambiguous markers.
+</Callout>
+
+---
+
+## The taxonomy that follows
+
+<Columns>
+  <Column label="Removed">
+
+**`plans/`, `reviews/`, `docs/archive/`** — with the filename grammar, the
+`status`/`feature` frontmatter, the distillation-and-GC lifecycle, the staleness clock,
+two templates, four linter rules, and L3's lifecycle clause.
+
+An ephemeral doc is *required* to carry its own `status:`, which is precisely what §7.3
+assigns to the other substrate. The lifecycle existed only to compensate for having no
+observer — and a compensating rule is executed by people who have already moved on to the
+next feature.
+
+  </Column>
+  <Column label="Added">
+
+**`records/`** — dated, immutable records of *events*: an upgrade and its API drift, an
+incident, a completed migration, a benchmark run, a dated audit.
+
+§7.1.3's mutability table had two members and both were decisions, so an upgrade log had
+nowhere to live: not `adr/` (no decision was made), not reference (which states what is true
+*now*), not ephemeral (nothing to collect).
+
+**An event has no alternatives; a decision does.** That boundary is sharper than the one
+between `adr/` and `decisions/`, which the spec already asks people to draw.
+
+  </Column>
+</Columns>
+
+<DataModel
+  entities={[
+    { name: 'adr/', fields: [
+      { name: 'NNNN-slug.md', type: 'immutable + dated', note: 'a decision, with alternatives' },
+      { name: 'status', type: 'proposed|accepted|superseded|deprecated' },
+      { name: 'decides', type: 'issue ref', note: 'NEW · crosses the substrate boundary' },
+      { name: 'normative-in', type: 'path', note: 'NEW · who may state this as current fact' },
+      { name: 'revisit-when', type: 'checkable condition', note: 'NEW · omitting it asserts permanence' },
+    ]},
+    { name: 'decisions/', fields: [
+      { name: 'log entries', type: 'immutable + dated', note: 'append-only; an edited entry deserved an ADR' },
+    ]},
+    { name: 'records/', fields: [
+      { name: 'YYYY-MM-DD-slug.md', type: 'immutable + dated', note: 'NEW · an event, no alternatives' },
+      { name: 'time-connotated prose', type: 'admissible', note: 'the document is dated, so its reader can date it' },
+    ]},
+    { name: 'glossary.md', fields: [
+      { name: 'canonical term', type: 'required', note: 'NEW · one per project, at the index' },
+      { name: 'avoid-list', type: 'recommended', note: 'the load-bearing half: a grep pattern' },
+    ]},
+    { name: 'concept/', fields: [
+      { name: 'purpose, drivers, principles, criteria', type: 'mutable + time-neutral', note: 'NEW' },
+      { name: 'planning state', type: 'forbidden', note: '→ the tracker' },
+      { name: 'fulfilment prose', type: 'forbidden', note: '→ generated, or a dated record' },
+    ]},
+    { name: 'the tracker', fields: [
+      { name: 'status, sequencing, ownership, next', type: 'the only home', note: 'NEW substrate' },
+    ]},
+  ]}
+  relations={[
+    { from: 'adr/', to: 'the tracker', label: 'decides' },
+    { from: 'adr/', to: 'concept/', label: 'normative-in' },
+    { from: 'concept/', to: 'records/', label: 'fulfilment → dated assessment' },
+  ]}
+/>
+
+<Callout tone="decision" title="normative-in gives §7.4.2 an owner">
+§7.4.2 says content must not be written to two destinations and the second must link rather
+than restate — but 1.0 named nobody to discharge that, so two documents could each reasonably
+believe they owned the answer, and disagree. `normative-in` names the owner per decision: the
+ADR holds the rationale, the named document holds the answer and links back.
+</Callout>
+
+<Callout tone="decision" title="Omitting revisit-when is now a claim">
+A provisional decision and a settled one look identical the moment they are written, and an
+accepted ADR is immutable, so nothing else tells them apart. `revisit-when` must state a
+condition a reader can evaluate — *"when cost per signal type is measured"* is checkable,
+*"when we have more data"* is explicitly non-conformant, because a field that degrades into
+"revisit later" is the same as no field.
+</Callout>
+
+### Routing, and the honest part
+
+R1–R6, first match wins, one home per piece of knowledge. R1 is the new one and it goes first:
+
+| # | If the content is | It belongs in |
+|---|---|---|
+| R1 | status, sequencing, ownership, or what is next | the tracker (§7.3) |
+| R2 | an invariant, command, trap, or boundary needed on most tasks in a node | that node's `AGENTS.md` |
+| R3 | a decision whose rationale would be re-litigated or silently reversed | `docs/adr/` |
+| R4 | a decision that is thin, cheaply reversible, or closed without commitment | `docs/decisions/` |
+| R5 | a completed event whose detail is worth keeping | `docs/records/` |
+| R6 | explanatory detail needed for a recognisable minority of tasks | a durable class, by pointer |
+
+§7.4.4 then admits what tooling cannot do: routing is a judgment made when content is written
+and **cannot be recovered afterwards**, since a paragraph that should have been an ADR is
+indistinguishable after the fact from one that belongs where it sits. So tooling checks the
+taxonomy, not the routing — and the section lists the *symptoms* a misroute leaves behind
+instead.
+
+---
+
+## Three self-inflicted problems, fixed
+
+<Checklist items={[
+  { id: 'dup', label: '§4.6.2 restated §4.5 one-for-one (Commands↔Working here, Traps↔Traps, …) — the spec broke its own no-duplication rule. Collapsed to a sentence.', done: true },
+  { id: 'tmpl', label: '§4.5.3 forbade templates outright while the repo ships them. It now forbids the uniform outcome, not the tool.', done: true },
+  { id: 'grep', label: '§4.7.1 fired on now/since/still/new/old. Narrowed to markers a checker can assert without training readers to ignore it.', done: true },
+]} />
+
+<Diff lang="markdown" title="SPEC.md §4.5.3 — forbid the outcome, not the tool" code={`-4.5.3. A node's section set is determined by what that node has to say. It **MUST NOT** be
+-produced by applying a fixed template to every node: template-driven sections force authors to
+-fill headings that have no admissible content for that node, which is how derivable filler
+-(§4.6.3) enters a project at scale.
++4.5.3. A node's section set is determined by what that node has to say. A template **MAY** be
++used as an authoring prompt; every heading it offers for which the node has no admissible
++content **MUST** then be deleted (§4.5.1). What is forbidden is the uniform outcome, not the
++tool: identical section sets across every node are evidence of headings filled rather than of
++nodes described, and that is how derivable filler (§4.6.3) enters a project at scale.`} />
+
+---
+
+## What the linter can now assert
+
+Five new checks, each a property of the tree rather than of prose. The first one doubles as
+the migration signal — it fires on every 1.0 plan and review in an existing adoption.
+
+| Rule | Check | Level |
+|---|---|---|
+| §7.3.2 | a durable doc declaring `status:` is work state in the repository (`adr/` exempt — its status is the decision's own lifecycle) | warn, gates L3 |
+| §7.2.3 | record filenames are `YYYY-MM-DD-slug.md` | warn, gates L3 |
+| §7.2.4 | one glossary, at the project index | warn, gates L3 |
+| §7.1.3 | time-connotated prose in a *mutable* document, and only a mutable one | warn |
+| §3.4.1 | a context file under the size floor | info, gates nothing |
+
+<Callout tone="ok" title="Levels still certify structure, not prose">
+§9 gained a note and no requirements. §4.5, §4.6, §4.7, §7.3 and §7.4 are **normative but not
+certified** — a level that claimed to verify prose would claim more than tooling can establish.
+An existing L2 project stays L2.
+</Callout>
+
+Writing the tests surfaced a gap the spec had carried since 1.0: it never defined **"slug"**,
+while the motivating record name (`collector-0.156`) contains a dot. §2 defines it now, and
+both classes share the grammar.
+
+---
+
+## The example demonstrates it rather than describing it
+
+`example/`'s two ephemeral fixtures had rotted to 61 and 64 days old — under 1.0 the staleness
+clock fired on wall-clock age and the example could not reach L3. They were distilled and
+deleted, not refreshed.
+
+ADR-0001 named `plans/` and `reviews/`, and **an accepted ADR may not be edited**. So the
+change went through the mechanism the standard specifies:
+
+<Diff lang="yaml" title="example/docs/adr/0001-adopt-agent-docs-standard.md — the only edit an accepted ADR permits" code={` id: ADR-0001
+ title: Adopt the Agent Docs Standard in a monorepo
+-status: accepted
++status: superseded
+ date: 2026-06-02
+ supersedes: -
+-superseded-by: -
++superseded-by: ADR-0004`} />
+
+ADR-0004 (*"Work state leaves the repository"*) carries the reversal, `decides:` the issue that
+prompted it, and records the two rejected alternatives — enforcing the lifecycle harder, and
+relocating the classes outside `docs/` — both of which leave the document without an observer.
+
+<FileTree paths={[
+  { path: 'standard/SPEC.md', status: 'changed', note: '375 → 675 lines. §7 restructured; Appendix C is the migration note' },
+  { path: 'standard/tools/ads-lint.py', status: 'changed', note: 'ephemeral rules out, five taxonomy/prose checks in' },
+  { path: 'standard/tools/test_ads_lint.py', status: 'changed', note: '9 → 39 tests' },
+  { path: 'standard/templates/record.md', status: 'new', note: 'the new class' },
+  { path: 'standard/templates/adr.md', status: 'changed', note: 'decides / normative-in / revisit-when, with the checkability test' },
+  { path: 'standard/templates/AGENTS.project-index.md', status: 'changed', note: 'now an authoring prompt that tells you to delete what you cannot fill' },
+  { path: 'standard/templates/plan.md', status: 'removed' },
+  { path: 'standard/templates/review.md', status: 'removed' },
+  { path: 'standard/skills/adopt-ads/SKILL.md', status: 'changed', note: 'no <TODO> in files; the macOS git-mv rename trap' },
+  { path: 'standard/skills/adopt-ads/references/spec-cheatsheet.md', status: 'changed' },
+  { path: 'example/docs/glossary.md', status: 'new', note: 'entries carry avoid-lists with reasons' },
+  { path: 'example/docs/concept/01-purpose-and-drivers.md', status: 'new' },
+  { path: 'example/docs/records/2026-08-14-bus-partition-alert-loss.md', status: 'new', note: 'a dated record, narrating time legitimately' },
+  { path: 'example/docs/adr/0004-work-state-leaves-the-repository.md', status: 'new', note: 'supersedes ADR-0001' },
+  { path: 'example/requira/docs/plans/alert-throttling-plan.md', status: 'removed', note: 'distilled into Decisions in force + the decision log' },
+  { path: 'example/requira/docs/reviews/alert-throttling-review.md', status: 'removed' },
+]} />
+
+<Callout tone="warn" title="Migrating an existing 1.0 adoption">
+Run `ads-lint` first — **§7.3.2 flags every 1.0 plan and review**, because each declares
+`status:`. Then: move open plan/review content to the tracker, distil the rest and delete the
+files. Move anything in `docs/archive/` that records a completed event into `records/`, renamed
+`YYYY-MM-DD-slug.md`; delete the remainder. Section §7.5 is now §7.4, and 1.0's class list
+§7.2.3 is now §7.2.6.
+</Callout>
+
+**Verified:** `ads-lint --root example --strict` → 0 findings, L3, exit 0 · 39/39 tests ·
+every `§` reference in the repo resolves to a clause that exists, checked mechanically across
+spec and all other files · the five new checks fire against a reconstructed 1.0-era tree, with
+scaffolding correctly exempt.
+
+<QuestionForm questions={[
+  {
+    id: 'revisit-required',
+    title: 'Should `revisit-when` be REQUIRED rather than RECOMMENDED?',
+    mode: 'single',
+    options: [
+      { id: 'recommended', label: 'Keep RECOMMENDED, absence asserts permanence', detail: 'What shipped. Turns the blank into a claim without generating `-` noise on decisions that genuinely are permanent.', recommended: true },
+      { id: 'required', label: 'Make it REQUIRED', detail: 'An ADR with no reopening condition is claiming permanence it usually has not earned. Cost: a filler value on every permanent decision, which is how a field degrades.' },
+    ],
+  },
+  {
+    id: 'no-tracker',
+    title: '§7.3.4 says a project with no tracker "MUST NOT conclude that docs/ will do". Strong enough?',
+    mode: 'single',
+    options: [
+      { id: 'asis', label: 'Leave as is', detail: 'The standard states where work state belongs and declines to invent a fallback. A project without a tracker has a tracker problem, not a docs problem.', recommended: true },
+      { id: 'fallback', label: 'Name a fallback substrate', detail: 'e.g. a single dated `records/` assessment, or an explicit exemption. Risks reintroducing status-in-docs through the side door.' },
+    ],
+  },
+  {
+    id: 'deferred',
+    title: 'Three items were deferred out of 1.1. Any that should block the merge?',
+    mode: 'multi',
+    options: [
+      { id: 'class-readme', label: 'Require each doc class to carry a README stating its own admission criteria' },
+      { id: 'no-eager', label: 'A no-eager-scaffolding rule (would also change `adopt-ads`)' },
+      { id: 'contradiction', label: 'A contradiction protocol for §8: surface a conflict with an accepted ADR rather than silently overriding it' },
+    ],
+  },
+]} />

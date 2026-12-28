@@ -1,5 +1,7 @@
 # visual-plans
 
+> **Archived 2026-12-28.** No longer used or developed.
+
 Two Claude Code skills — **visual-plan** and **visual-recap** — plus a local
 renderer that turns them into interactive, human-reviewable documents.
 
@@ -57,10 +59,10 @@ Idempotent — safe to re-run.
 nothing machine-specific committed anywhere:
 
 ```bash
-# once the repo is public — one line from anywhere:
+# one line from anywhere:
 curl -fsSL https://raw.githubusercontent.com/a-grasso/visual-plans/main/install.sh | bash
 
-# from a local checkout (works now, private):
+# from a local checkout:
 ./install.sh
 ```
 
